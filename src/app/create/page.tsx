@@ -19,7 +19,40 @@ export default function CreateProject() {
     relationship: "",
     theme: "Cinematic",
     memories: "",
+    unlockTime: "",
+    photos: [] as string[],
   });
+
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+
+    setUploadingImage(true);
+    const file = e.target.files[0];
+
+    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "demo";
+    const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "default_preset";
+
+    const formDataObj = new FormData();
+    formDataObj.append("file", file);
+    formDataObj.append("upload_preset", uploadPreset);
+
+    try {
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+        method: "POST",
+        body: formDataObj,
+      });
+      const data = await res.json();
+      if (data.secure_url) {
+        setFormData(prev => ({ ...prev, photos: [...prev.photos, data.secure_url] }));
+      }
+    } catch (error) {
+      console.error("Image upload failed", error);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -42,7 +75,7 @@ export default function CreateProject() {
       if (!response.ok) throw new Error("Failed to generate project");
 
       const data = await response.json();
-      router.push(`/p/${data.projectId}`);
+      router.push(`/${data.shareSlug}`);
     } catch (error) {
       console.error(error);
       alert("Something went wrong during generation.");
@@ -160,9 +193,46 @@ export default function CreateProject() {
                     placeholder="That time we drove to the beach at 3am..."
                   />
                 </div>
-                {/* Photo upload placeholder here */}
-                <div className="border-2 border-dashed border-white/20 rounded-xl p-8 text-center text-gray-400">
-                  <p>Photo upload to Cloudinary (Coming Soon)</p>
+
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">Schedule Reveal (Optional)</label>
+                  <input
+                    type="datetime-local"
+                    value={formData.unlockTime}
+                    onChange={(e) => setFormData({ ...formData, unlockTime: e.target.value })}
+                    className="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-purple-500 transition-colors"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">If set, the experience will display &quot;Unlocks soon&quot; until this time.</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">Upload Photos</label>
+                  <div className="border-2 border-dashed border-white/20 rounded-xl p-8 text-center text-gray-400 hover:border-purple-500 transition-colors cursor-pointer relative">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      disabled={uploadingImage}
+                    />
+                    {uploadingImage ? (
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <Loader2 className="w-6 h-6 animate-spin text-purple-500" />
+                        <p>Uploading...</p>
+                      </div>
+                    ) : (
+                      <p>Click or drag photos here to upload (via Cloudinary)</p>
+                    )}
+                  </div>
+                  {formData.photos.length > 0 && (
+                    <div className="mt-4 flex gap-2 flex-wrap">
+                      {formData.photos.map((url, i) => (
+                        <div key={i} className="w-16 h-16 rounded-lg bg-gray-800 border border-white/10 overflow-hidden relative">
+                          <img src={url} alt={`Upload ${i}`} className="w-full h-full object-cover" />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="pt-6 flex justify-between">

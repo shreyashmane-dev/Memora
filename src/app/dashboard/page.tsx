@@ -13,6 +13,7 @@ interface Project {
   id: string;
   recipientName: string;
   theme: string;
+  shareSlug?: string;
   createdAt: string;
 }
 
@@ -55,6 +56,37 @@ export default function Dashboard() {
       </div>
     );
   }
+
+  const getShareUrl = (project: Project) => {
+    return `${window.location.origin}/${project.shareSlug || project.id}`;
+  };
+
+  const handleNativeShare = async (project: Project) => {
+    const url = getShareUrl(project);
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${project.recipientName}'s Birthday Experience`,
+          text: `Hey ${project.recipientName} ✨\nI made something special for your birthday ❤️\n\nOpen this:\n`,
+          url: url,
+        });
+      } catch (error) {
+        console.error("Error sharing:", error);
+      }
+    }
+  };
+
+  const handleCopyLink = async (project: Project) => {
+    const url = getShareUrl(project);
+    await navigator.clipboard.writeText(url);
+    alert("Link copied to clipboard!");
+  };
+
+  const handleWhatsAppShare = (project: Project) => {
+    const url = getShareUrl(project);
+    const text = `Hey ${project.recipientName} ✨\nI made something special for your birthday ❤️\n\nOpen this:\n${url}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  };
 
   return (
     <div className="min-h-screen bg-[#050816] p-8">
@@ -103,14 +135,30 @@ export default function Dashboard() {
               </div>
               <div className="flex gap-2">
                 <Link
-                  href={`/p/${project.id}`}
+                  href={`/${project.shareSlug || project.id}`}
                   className="flex-1 text-center py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-medium transition-colors"
                 >
                   View Page
                 </Link>
-                {/* Share placeholder */}
-                <button className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-colors">
-                  Share
+              </div>
+              <div className="flex gap-2 mt-2">
+                <button
+                  onClick={() => handleNativeShare(project)}
+                  className="flex-1 px-2 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-medium transition-colors"
+                >
+                  Native Share
+                </button>
+                <button
+                  onClick={() => handleCopyLink(project)}
+                  className="flex-1 px-2 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-medium transition-colors"
+                >
+                  Copy Link
+                </button>
+                <button
+                  onClick={() => handleWhatsAppShare(project)}
+                  className="flex-1 px-2 py-2 bg-[#25D366]/20 text-[#25D366] border border-[#25D366]/50 hover:bg-[#25D366]/30 rounded-lg text-xs font-medium transition-colors"
+                >
+                  WhatsApp
                 </button>
               </div>
             </motion.div>
